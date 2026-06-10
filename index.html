@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우주 탐험과 함께하는 좌표평면 여행</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #1e293b;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-50 px-4 py-3 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col xl:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-500/10">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-slate-800 flex items-center gap-2">
+                        <span>재미있는 좌표평면 교실</span>
+                        <span class="text-xs bg-indigo-100 text-indigo-700 font-extrabold px-2.5 py-0.5 rounded-full">2022 개정 교육과정</span>
+                    </h1>
+                    <p class="text-xs text-slate-500">중학교 1학년 수학 ① 좌표평면과 그래프</p>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="flex flex-wrap justify-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="switchTab('concept')" id="btn-concept" class="tab-btn px-3 py-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 bg-white text-indigo-600 shadow-sm">
+                    <i class="fa-solid fa-book-open mr-1"></i> 개념 탐구
+                </button>
+                <button onclick="switchTab('treasure')" id="btn-treasure" class="tab-btn px-3 py-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-gem mr-1"></i> 보물찾기 게임
+                </button>
+                <button onclick="switchTab('constellation')" id="btn-constellation" class="tab-btn px-3 py-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-star-and-crescent mr-1"></i> 별자리 그리기
+                </button>
+                <button onclick="switchTab('quiz')" id="btn-quiz" class="tab-btn px-3 py-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-circle-question mr-1"></i> 복습 퀴즈
+                </button>
+                <button onclick="switchTab('omok')" id="btn-omok" class="tab-btn px-3 py-2 sm:px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-300 text-slate-600 hover:text-slate-900 border border-transparent">
+                    <i class="fa-solid fa-circle-dot mr-1 text-indigo-600"></i> AI 오목 대결
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Space -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left Section: Interactive Canvas & Canvas Controls -->
+        <div class="lg:col-span-7 flex flex-col gap-4 bg-white border border-slate-200 p-4 rounded-2xl shadow-md">
+            <!-- Header for Canvas Area -->
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-3 h-3 rounded-full bg-indigo-500 animate-ping"></span>
+                    <h2 id="canvas-title" class="text-sm sm:text-lg font-bold text-slate-700">개념 탐구: 좌표 클릭하기</h2>
+                </div>
+                <div class="flex gap-2 text-xs">
+                    <button onclick="resetCanvas()" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-lg border border-slate-200 flex items-center gap-1 transition-all font-semibold">
+                        <i class="fa-solid fa-rotate-left"></i> 초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- Coordinate Plane Canvas Wrapper (Ensures 1:1 Aspect Ratio) -->
+            <div class="relative w-full aspect-square bg-white rounded-xl border border-slate-200 overflow-hidden shadow-inner">
+                <!-- Subtle Math Background Patterns -->
+                <div class="absolute inset-0 opacity-10 pointer-events-none" id="stars-bg"></div>
+                
+                <!-- Coordinate Canvas -->
+                <canvas id="coordCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+                
+                <!-- Live Coordinate Overlay (Floating) -->
+                <div class="absolute bottom-4 left-4 bg-white/95 border border-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs md:text-sm font-mono flex items-center gap-2 pointer-events-none shadow-md">
+                    <span class="text-indigo-600 font-bold">마우스 위치:</span>
+                    <span id="live-coords" class="text-emerald-600 font-black">(0, 0)</span>
+                </div>
+
+                <!-- Custom Notification Popup inside Canvas -->
+                <div id="game-toast" class="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xl border border-slate-700 flex items-center gap-2 transform translate-y-[-100px] opacity-0 transition-all duration-300 pointer-events-none z-30">
+                    <i class="fa-solid fa-circle-info text-amber-400"></i>
+                    <span id="toast-message">좌표를 선택해 보세요!</span>
+                </div>
+            </div>
+
+            <!-- Mobile Touch Helper Instruction -->
+            <p id="canvas-helper-text" class="text-center text-xs text-slate-500 font-medium">
+                <i class="fa-solid fa-hand-pointer animate-bounce mr-1"></i> 화면의 그리드를 터치/클릭하여 점을 찍을 수 있습니다.
+            </p>
+        </div>
+
+        <!-- Right Section: Task Description, Step-by-Step, and interactive data -->
+        <div class="lg:col-span-5 flex flex-col gap-5 h-full">
+            
+            <!-- CONCEPT TAB CONTENT -->
+            <div id="panel-concept" class="tab-panel flex flex-col gap-4">
+                <div class="bg-indigo-50 border border-indigo-100 p-5 rounded-2xl">
+                    <h3 class="text-lg font-bold text-indigo-900 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-compass text-indigo-600"></i>
+                        <span>좌표와 좌표평면이란?</span>
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        수직선 위에 점의 위치를 나타내던 방식을 평면으로 확장한 것을 <span class="text-indigo-600 font-bold underline decoration-indigo-300">좌표평면</span>이라고 합니다. 프랑스의 수학자 데카르트가 파리가 천장에 붙어 있는 위치를 설명하기 위해 발명했답니다!
+                    </p>
+                </div>
+
+                <!-- Live Point Inspector Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">실시간 클릭 점 분석기</h4>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="block text-[10px] text-slate-400">순서쌍 (x, y)</span>
+                            <span id="inspect-pair" class="text-2xl font-black text-indigo-600 font-mono">-</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="block text-[10px] text-slate-400">위치 (사분면)</span>
+                            <span id="inspect-quadrant" class="text-lg font-bold text-indigo-500">-</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                            <span><strong>x축 (가로 수직선):</strong> 왼쪽(-), 오른쪽(+)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+                            <span><strong>y축 (세로 수직선):</strong> 아래(-), 위(+)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0"></span>
+                            <span><strong>원점 O:</strong> 두 축이 만나는 기준점 (0, 0)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quadrant Rule Helper Cheat Sheet -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm flex flex-col gap-1">
+                        <span class="text-xs font-bold text-emerald-600">제 1 사분면 (+, +)</span>
+                        <span class="text-[11px] text-slate-500">오른쪽 위 영역</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm flex flex-col gap-1">
+                        <span class="text-xs font-bold text-sky-600">제 2 사분면 (-, +)</span>
+                        <span class="text-[11px] text-slate-500">왼쪽 위 영역</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm flex flex-col gap-1">
+                        <span class="text-xs font-bold text-indigo-600">제 3 사분면 (-, -)</span>
+                        <span class="text-[11px] text-slate-500">왼쪽 아래 영역</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm flex flex-col gap-1">
+                        <span class="text-xs font-bold text-purple-600">제 4 사분면 (+, -)</span>
+                        <span class="text-[11px] text-slate-500">오른쪽 아래 영역</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TREASURE HUNT TAB CONTENT -->
+            <div id="panel-treasure" class="tab-panel hidden flex flex-col gap-4">
+                <div class="bg-amber-50 border border-amber-100 p-5 rounded-2xl">
+                    <h3 class="text-lg font-bold text-amber-900 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-gem text-amber-600"></i>
+                        <span>미션 1: 우주 보물 상자 찾기</span>
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        우주 어딘가에 귀중한 광석이 든 보물 상자가 숨겨져 있습니다. 아래에 표시된 레이더 탐지 좌표를 보고, 정확한 위치의 좌표평면을 클릭하세요!
+                    </p>
+                </div>
+
+                <!-- Treasure Game Controller Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col gap-4">
+                    <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">레이더가 가리키는 보물 좌표</span>
+                            <span id="target-treasure-coord" class="text-3xl font-black text-amber-600 tracking-wide font-mono font-bold">(-3, 2)</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block font-bold">점수</span>
+                            <span id="treasure-score" class="text-2xl font-black text-emerald-600 font-mono">0 점</span>
+                        </div>
+                    </div>
+
+                    <!-- Clues and feedback -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex flex-col gap-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500 font-medium">남은 기회:</span>
+                            <span id="treasure-lives" class="text-red-500 font-bold flex gap-1">
+                                <i class="fa-solid fa-heart"></i>
+                                <i class="fa-solid fa-heart"></i>
+                                <i class="fa-solid fa-heart"></i>
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500 font-medium">이전 시도 결과:</span>
+                            <span id="treasure-feedback" class="font-bold text-amber-600">지정된 좌표를 탐색하세요.</span>
+                        </div>
+                    </div>
+
+                    <button onclick="generateNewTreasure()" class="w-full py-3 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-900 font-black rounded-xl shadow-md shadow-amber-500/10 transition-all text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-shuffle"></i> 다른 좌표 탐색하기 (건너뛰기)
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONSTELLATION TAB CONTENT -->
+            <div id="panel-constellation" class="tab-panel hidden flex flex-col gap-4">
+                <div class="bg-indigo-50 border border-indigo-100 p-5 rounded-2xl">
+                    <h3 class="text-lg font-bold text-indigo-900 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-star-and-crescent text-indigo-600"></i>
+                        <span>미션 2: 밤하늘 별자리 그리기</span>
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        오른쪽 리스트에 주어진 좌표값 순서대로 밤하늘에 선을 이으며 별자리를 그려보세요! 모든 별이 완성되면 실제 밤하늘의 대표 별자리 실루엣이 나타납니다.
+                    </p>
+                </div>
+
+                <!-- Star Game Controller Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <span class="text-xs text-slate-400 block font-bold">도전 중인 별자리</span>
+                            <span id="star-constellation-name" class="text-lg font-black text-indigo-900">북두칠성 (Ursa Major)</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block font-bold">별 연결 현황</span>
+                            <span id="star-progress" class="text-sm font-bold text-indigo-600 font-mono">0 / 7개</span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive checklist of coordinates -->
+                    <div class="bg-slate-50 rounded-xl border border-slate-100 p-3 max-h-48 overflow-y-auto">
+                        <span class="text-[10px] text-slate-400 font-bold block mb-2 uppercase">연결할 별 좌표 순서</span>
+                        <div id="constellation-list" class="space-y-1 text-xs">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Action selection -->
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button onclick="startConstellation('bigDipper')" id="btn-const-big" class="py-2.5 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg font-bold hover:bg-indigo-100 transition-all">
+                            북두칠성 그리기
+                        </button>
+                        <button onclick="startConstellation('cassiopeia')" id="btn-const-cass" class="py-2.5 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg font-bold hover:bg-indigo-100 transition-all">
+                            카시오페이아 그리기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUIZ TAB CONTENT -->
+            <div id="panel-quiz" class="tab-panel hidden flex flex-col gap-4">
+                <div class="bg-emerald-50 border border-emerald-100 p-5 rounded-2xl">
+                    <h3 class="text-lg font-bold text-emerald-900 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-graduation-cap text-emerald-600"></i>
+                        <span>개념 쏙쏙! 사분면 복습 퀴즈</span>
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        방금 배운 사분면과 순서쌍에 대한 개념을 퀴즈로 재미있게 마스터해 봅시다!
+                    </p>
+                </div>
+
+                <!-- Quiz Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col gap-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                        <span id="quiz-index" class="text-xs font-bold text-slate-400">문제 1 / 4</span>
+                        <span id="quiz-score" class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-md font-bold">점수: 0 / 100</span>
+                    </div>
+
+                    <div class="py-2">
+                        <p id="quiz-question" class="text-base font-bold text-slate-800">
+                            좌표 (2, -3)은 제 몇 사분면 위의 점일까요?
+                        </p>
+                    </div>
+
+                    <!-- Multiple Choice Answers -->
+                    <div class="flex flex-col gap-2" id="quiz-options">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <!-- Next button hidden initially -->
+                    <button id="btn-next-quiz" onclick="nextQuiz()" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl transition-all text-sm items-center justify-center gap-2 shadow-md shadow-emerald-600/10">
+                        <span>다음 문제</span> <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- OMOK TAB CONTENT -->
+            <div id="panel-omok" class="tab-panel hidden flex flex-col gap-4">
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl">
+                    <h3 class="text-base font-bold text-indigo-900 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-dot text-indigo-600"></i>
+                        <span>최종 미션: AI 좌표 오목 대결</span>
+                    </h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        바둑판은 가로, 세로가 각각 <span class="text-indigo-700 font-bold">-7부터 +7까지</span>의 좌표평면입니다. 
+                        원하는 난이도를 선택하여 인공지능과 대결해 보세요!
+                        <strong class="text-indigo-600 block mt-1"><i class="fa-solid fa-triangle-exclamation"></i> 오목 대결에서는 바둑판 직접 터치가 비활성화됩니다! 하단의 버튼 조준기만 사용하여 한 수를 두세요.</strong>
+                    </p>
+                </div>
+
+                <!-- Omok Game Controller Card -->
+                <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm flex flex-col gap-3">
+                    
+                    <!-- Difficulty Selector Tab inside Omok panel -->
+                    <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                            <i class="fa-solid fa-sliders text-indigo-500"></i> 대국 난이도:
+                        </span>
+                        <div class="flex gap-1 bg-slate-200/60 p-1 rounded-lg text-xs">
+                            <button onclick="setOmokDifficulty('easy')" id="btn-difficulty-easy" class="px-3.5 py-1 rounded-md font-bold transition-all bg-white text-indigo-600 shadow-sm">
+                                초급 (Easy)
+                            </button>
+                            <button onclick="setOmokDifficulty('hard')" id="btn-difficulty-hard" class="px-3.5 py-1 rounded-md font-bold transition-all text-slate-600 hover:text-slate-900">
+                                고급 (Hard)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Status Display -->
+                    <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block font-bold">현재 차례</span>
+                            <span id="omok-turn-indicator" class="text-sm font-black text-indigo-600 flex items-center gap-1.5">
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600"></span> 학생 (흑돌) 차례
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] text-slate-400 block font-bold">결과 기록</span>
+                            <span id="omok-result" class="text-xs font-bold text-slate-500">대국 중...</span>
+                        </div>
+                    </div>
+
+                    <!-- Coordinate Selection Controls -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-500 font-bold"><i class="fa-solid fa-crosshairs text-indigo-500"></i> 수 조준 (좌표 선택)</span>
+                            <div class="text-xs font-mono font-bold text-indigo-600">
+                                조준된 좌표: <span id="omok-selected-coord-display" class="text-sm bg-indigo-600 px-2 py-0.5 rounded text-white border border-indigo-700">(0, 0)</span>
+                            </div>
+                        </div>
+
+                        <!-- Selector Buttons for X and Y Coordinates -->
+                        <div class="space-y-2">
+                            <!-- X coordinate button selector -->
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold block mb-1">X 좌표 (가로 위치):</span>
+                                <div class="flex flex-wrap gap-1" id="omok-x-selector">
+                                    <!-- Populated by JS (-7 to 7) -->
+                                </div>
+                            </div>
+                            <!-- Y coordinate button selector -->
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold block mb-1">Y 좌표 (세로 위치):</span>
+                                <div class="flex flex-wrap gap-1" id="omok-y-selector">
+                                    <!-- Populated by JS (-7 to 7) -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Place Stone Button -->
+                    <button onclick="placeOmokStone()" id="btn-place-omok" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-black rounded-xl shadow-md shadow-indigo-500/10 transition-all text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-chess-board text-lg"></i> <span id="omok-place-btn-text">(0, 0) 좌표에 흑돌 놓기</span>
+                    </button>
+
+                    <!-- Game Logs -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex flex-col gap-1.5">
+                        <span class="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">최근 기보 (좌표 이동 히스토리)</span>
+                        <div id="omok-log-list" class="space-y-1 max-h-24 overflow-y-auto font-mono text-slate-600">
+                            <div class="text-slate-400 text-center py-2">아직 놓인 바둑돌이 없습니다.</div>
+                        </div>
+                    </div>
+
+                    <!-- Reset Omok Game Button -->
+                    <button onclick="resetOmokGame()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-xs text-slate-500 font-bold rounded-lg transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> 오목 대국 초기화하기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <p>© 2026 재미있는 수학교실 - 중1 수학 [좌표평면과 그래프]</p>
+            <div class="flex gap-4">
+                <span><i class="fa-solid fa-graduation-cap mr-1 text-indigo-500"></i> 수학교사용 수업 도구</span>
+                <span><i class="fa-solid fa-school mr-1 text-indigo-500"></i> 2022 개정 교육과정 반영</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Game and Interactive Script -->
+    <script>
+        // Tab switching logic
+        let currentTab = 'concept';
+        const panels = {
+            'concept': document.getElementById('panel-concept'),
+            'treasure': document.getElementById('panel-treasure'),
+            'constellation': document.getElementById('panel-constellation'),
+            'quiz': document.getElementById('panel-quiz'),
+            'omok': document.getElementById('panel-omok')
+        };
+        const tabBtns = {
+            'concept': document.getElementById('btn-concept'),
+            'treasure': document.getElementById('btn-treasure'),
+            'constellation': document.getElementById('btn-constellation'),
+            'quiz': document.getElementById('btn-quiz'),
+            'omok': document.getElementById('btn-omok')
+        };
+
+        // Grid bounds
+        let gridMin = -5;
+        let gridMax = 5;
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            
+            if (tabId === 'omok') {
+                gridMin = -7;
+                gridMax = 7;
+            } else {
+                gridMin = -5;
+                gridMax = 5;
+            }
+
+            // Toggle panels & styles
+            Object.keys(panels).forEach(key => {
+                if (key === tabId) {
+                    panels[key].classList.remove('hidden');
+                    tabBtns[key].classList.remove('text-slate-600', 'hover:text-slate-900');
+                    tabBtns[key].classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                } else {
+                    panels[key].classList.add('hidden');
+                    tabBtns[key].classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                    tabBtns[key].classList.add('text-slate-600', 'hover:text-slate-900');
+                }
+            });
+
+            const canvasTitle = document.getElementById('canvas-title');
+            const helperText = document.getElementById('canvas-helper-text');
+            
+            if (tabId === 'concept') {
+                canvasTitle.innerHTML = '<i class="fa-solid fa-computer-mouse text-indigo-500 animate-pulse"></i> 탐구 모드: 평면 위에 마우스를 대고 점을 찍어보세요!';
+                helperText.innerHTML = '<i class="fa-solid fa-hand-pointer animate-bounce mr-1"></i> 화면의 그리드를 터치/클릭하여 점을 찍을 수 있습니다.';
+                resetState('concept');
+            } else if (tabId === 'treasure') {
+                canvasTitle.innerHTML = '<i class="fa-solid fa-crosshairs text-amber-500 animate-ping"></i> 미션: 레이더에 나타난 좌표 보물상자를 획득하세요!';
+                helperText.innerHTML = '<i class="fa-solid fa-hand-pointer animate-bounce mr-1"></i> 레이더 속 보물이 있을 것 같은 정확한 점 좌표를 클릭해 발굴해 보세요!';
+                resetState('treasure');
+            } else if (tabId === 'constellation') {
+                canvasTitle.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i> 미션: 별 좌표를 순서대로 클릭하여 완성해 보세요!';
+                helperText.innerHTML = '<i class="fa-solid fa-hand-pointer animate-bounce mr-1"></i> 오른쪽 리스트에 표시되는 다음 순서의 좌표를 정확하게 터치하세요.';
+                resetState('constellation');
+            } else if (tabId === 'quiz') {
+                canvasTitle.innerHTML = '<i class="fa-solid fa-chalkboard text-emerald-500"></i> 교실 칠판: 문제를 보며 배운 개념을 다시 생각해봐요.';
+                helperText.innerHTML = '<i class="fa-solid fa-circle-question mr-1"></i> 다양한 사분면 규칙 퀴즈를 풀고 100점에 도전해보세요!';
+                resetState('quiz');
+            } else if (tabId === 'omok') {
+                canvasTitle.innerHTML = '<i class="fa-solid fa-chess-board text-indigo-500"></i> 오목 대결: 아래의 X, Y 좌표 단추로만 돌을 두세요!';
+                helperText.innerHTML = '<i class="fa-solid fa-ban text-red-500 mr-1 animate-pulse"></i> 보안 가동: 오목 대결은 바둑판 직접 터치가 금지됩니다! (오직 버튼으로만 조준)';
+                resetState('omok');
+            }
+            
+            setupCanvas();
+        }
+
+        // Canvas Setup & Grid Properties
+        const canvas = document.getElementById('coordCanvas');
+        const ctx = canvas.getContext('2d');
+        const liveCoordsText = document.getElementById('live-coords');
+
+        let scale = 1;
+        let dpr = window.devicePixelRatio || 1;
+
+        let clickedPoints = []; 
+        let hoverPoint = null;  
+
+        // Game States
+        // 1. Treasure Game State
+        let treasureTarget = { x: 0, y: 0 };
+        let treasureScore = 0;
+        let treasureLives = 3;
+        
+        // 2. Constellation Game State (Highly Accurate Astronomically on Grid Bounds)
+        const constellations = {
+            bigDipper: {
+                name: "북두칠성 (Ursa Major)",
+                stars: [
+                    { x: -4, y: -2, label: "요광 (Alkaid)" },
+                    { x: -3, y: 0, label: "개양 (Mizar)" },
+                    { x: -1, y: 1, label: "옥형 (Alioth)" },
+                    { x: 1, y: 1, label: "천권 (Megrez)" },
+                    { x: 2, y: -1, label: "천기 (Phad)" },
+                    { x: 4, y: -1, label: "천선 (Merak)" },
+                    { x: 5, y: 1, label: "천추 (Dubhe)" }
+                ]
+            },
+            cassiopeia: {
+                name: "카시오페이아 (Cassiopeia)",
+                stars: [
+                    { x: -4, y: 2, label: "셰다르" },
+                    { x: -2, y: -1, label: "카프" },
+                    { x: 0, y: 3, label: "치" },
+                    { x: 2, y: -2, label: "루크바" },
+                    { x: 4, y: 1, label: "세긴" }
+                ]
+            }
+        };
+        let activeConstellationKey = 'bigDipper';
+        let constellationProgress = 0; 
+
+        // 3. Quiz State
+        const quizData = [
+            {
+                question: "점 A(2, 3)은 제 몇 사분면 위에 있을까요?",
+                options: ["제 1 사분면", "제 2 사분면", "제 3 사분면", "제 4 사분면"],
+                correct: 0,
+                explanation: "x좌표가 양수(+), y좌표가 양수(+)이므로 제1사분면에 위치합니다."
+            },
+            {
+                question: "좌표평면 위 두 축이 만나는 점을 무엇이라 부르고 그 순서쌍은 무엇일까요?",
+                options: ["기준점, (1, 1)", "원점, (0, 0)", "시작점, (0, 0)", "교차점, (1, 0)"],
+                correct: 1,
+                explanation: "두 좌표축이 만나는 교점을 '원점'이라 하고, 기호 O와 순서쌍 (0, 0)으로 나타냅니다."
+            },
+            {
+                question: "점 B(-4, -1)은 제 몇 사분면에 속할까요?",
+                options: ["제 1 사분면", "제 2 사분면", "제 3 사분면", "제 4 사분면"],
+                correct: 2,
+                explanation: "x좌표가 음수(-), y좌표가 음수(-)이므로 제3사분면에 위치합니다."
+            },
+            {
+                question: "점 C(0, -5)는 어느 사분면에 속해 있을까요?",
+                options: ["제 4 사분면", "제 3 사분면", "어느 사분면에도 속하지 않는다 (y축 위)", "어느 사분면에도 속하지 않는다 (x축 위)"],
+                correct: 2,
+                explanation: "x축 또는 y축 위의 점은 어느 사분면에도 속하지 않습니다. x좌표가 0이므로 y축 위의 점입니다."
+            }
+        ];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        // 4. Omok State
+        let omokBoard = {}; 
+        let omokPlayerX = 0;
+        let omokPlayerY = 0;
+        let omokWinner = null; 
+        let omokTurn = 'player'; 
+        let omokHistory = []; 
+        let omokDifficulty = 'easy'; // 'easy' or 'hard'
+
+        // Resize & Initialize Canvas dynamically
+        function setupCanvas() {
+            const rect = canvas.parentNode.getBoundingClientRect();
+            const size = Math.min(rect.width, rect.height || rect.width);
+            
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            
+            ctx.scale(dpr, dpr);
+            scale = size / (gridMax - gridMin + 2); 
+            draw();
+        }
+
+        window.addEventListener('resize', setupCanvas);
+
+        function toScreenX(mathX) {
+            const originX = canvas.width / dpr / 2;
+            return originX + (mathX * scale);
+        }
+
+        function toScreenY(mathY) {
+            const originY = canvas.height / dpr / 2;
+            return originY - (mathY * scale); 
+        }
+
+        function toMathCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            
+            const originX = rect.width / 2;
+            const originY = rect.height / 2;
+            
+            const layoutScale = rect.width / (gridMax - gridMin + 2);
+            
+            const rawX = (x - originX) / layoutScale;
+            const rawY = -(y - originY) / layoutScale;
+
+            return {
+                x: Math.round(rawX),
+                y: Math.round(rawY)
+            };
+        }
+
+        // Custom elegant notification popup
+        function showToast(text, colorClass = "bg-slate-900/95") {
+            const toast = document.getElementById('game-toast');
+            const messageSpan = document.getElementById('toast-message');
+            messageSpan.innerText = text;
+            
+            toast.className = `absolute top-4 left-1/2 -translate-x-1/2 ${colorClass} text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xl border border-slate-700 flex items-center gap-2 transform transition-all duration-300 pointer-events-none opacity-100 translate-y-0 z-40`;
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-100px]');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2500);
+        }
+
+        function getQuadrantText(x, y) {
+            if (x === 0 && y === 0) return "원점 O";
+            if (x === 0) return "y축 위의 점";
+            if (y === 0) return "x축 위의 점";
+            
+            if (x > 0 && y > 0) return "제 1 사분면";
+            if (x < 0 && y > 0) return "제 2 사분면";
+            if (x < 0 && y < 0) return "제 3 사분면";
+            if (x > 0 && y < 0) return "제 4 사분면";
+            return "경계선";
+        }
+
+        // Canvas Redrawing Loop
+        function draw() {
+            const w = canvas.width / dpr;
+            const h = canvas.height / dpr;
+
+            // 1. Clear Screen with Light Gray Accent
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. Cosmic Grid Accent Lines (Faded grid - Soft grey for light theme)
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            
+            for (let i = gridMin - 1; i <= gridMax + 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(toScreenX(i), toScreenY(gridMin - 1));
+                ctx.lineTo(toScreenX(i), toScreenY(gridMax + 1));
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(toScreenX(gridMin - 1), toScreenY(i));
+                ctx.lineTo(toScreenX(gridMax + 1), toScreenY(i));
+                ctx.stroke();
+            }
+
+            // 3. Coordinate Axes (X & Y thicker lines - Dark Navy)
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.5;
+
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(gridMin - 1), toScreenY(0));
+            ctx.lineTo(toScreenX(gridMax + 1), toScreenY(0));
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(0), toScreenY(gridMin - 1));
+            ctx.lineTo(toScreenX(0), toScreenY(gridMax + 1));
+            ctx.stroke();
+
+            // 4. Axis Labels & Grid Numbers
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            for (let i = gridMin; i <= gridMax; i++) {
+                if (i !== 0) {
+                    ctx.fillText(i, toScreenX(i), toScreenY(0) + 8);
+                }
+            }
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = gridMin; i <= gridMax; i++) {
+                if (i !== 0) {
+                    ctx.fillText(i, toScreenX(0) - 8, toScreenY(i));
+                }
+            }
+
+            ctx.fillText("O", toScreenX(0) - 8, toScreenY(0) + 8);
+
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText("x", toScreenX(gridMax + 0.8), toScreenY(0) - 4);
+            ctx.fillText("y", toScreenX(0) + 14, toScreenY(gridMax + 0.8));
+
+            // Quadrant Background Guides for Visual Learning (Very subtle in Light Mode)
+            if (currentTab === 'concept') {
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.05)';
+                ctx.font = 'bold 18px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                ctx.fillText("제1사분면 (+,+)", toScreenX(2.5), toScreenY(2.5));
+                ctx.fillText("제2사분면 (-,+)", toScreenX(-2.5), toScreenY(2.5));
+                ctx.fillText("제3사분면 (-,-)", toScreenX(-2.5), toScreenY(-2.5));
+                ctx.fillText("제4사분면 (+,-)", toScreenX(2.5), toScreenY(-2.5));
+            }
+
+            // 5. Draw Game Specific overlays
+            if (currentTab === 'treasure') {
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(toScreenX(0), toScreenY(0), scale * 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            if (currentTab === 'constellation') {
+                const activeC = constellations[activeConstellationKey];
+                
+                activeC.stars.forEach((star, idx) => {
+                    // Only render already completed star coordinates, do not draw future locked hint star markers
+                    if (idx < constellationProgress) {
+                        ctx.beginPath();
+                        ctx.arc(toScreenX(star.x), toScreenY(star.y), 5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#f59e0b'; 
+                        ctx.shadowColor = '#f59e0b';
+                        ctx.shadowBlur = 8;
+                        ctx.fill();
+                        ctx.shadowBlur = 0; 
+
+                        ctx.fillStyle = '#64748b';
+                        ctx.font = 'bold 9px "Noto Sans KR"';
+                        ctx.fillText(`${star.label} (${star.x}, ${star.y})`, toScreenX(star.x), toScreenY(star.y) - 12);
+                    }
+                });
+
+                // Connect completed points with Advanced Constellation Paths
+                if (constellationProgress > 1) {
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(toScreenX(activeC.stars[0].x), toScreenY(activeC.stars[0].y));
+                    
+                    if (activeConstellationKey === 'bigDipper') {
+                        // Drawing logic for ladle: Draw the handle and bowl sequentially
+                        // 0 (요광) -> 1 (개양) -> 2 (옥형) -> 3 (천권) -> 4 (천기) -> 5 (천선) -> 6 (천추)
+                        for (let i = 1; i < constellationProgress; i++) {
+                            ctx.lineTo(toScreenX(activeC.stars[i].x), toScreenY(activeC.stars[i].y));
+                        }
+                        // CLOSE the ladle bowl from 천추 (6) back to 천권 (3) when complete (progress == 7)
+                        if (constellationProgress >= 7) {
+                            ctx.lineTo(toScreenX(activeC.stars[3].x), toScreenY(activeC.stars[3].y));
+                        }
+                    } else {
+                        // Sequential line (Cassiopeia W-shape)
+                        for (let i = 1; i < constellationProgress; i++) {
+                            ctx.lineTo(toScreenX(activeC.stars[i].x), toScreenY(activeC.stars[i].y));
+                        }
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            // Draw Omok Board Elements
+            if (currentTab === 'omok') {
+                Object.keys(omokBoard).forEach(key => {
+                    const [xStr, yStr] = key.split(',');
+                    const x = parseInt(xStr);
+                    const y = parseInt(yStr);
+                    const type = omokBoard[key];
+
+                    ctx.beginPath();
+                    ctx.arc(toScreenX(x), toScreenY(y), scale * 0.42, 0, Math.PI * 2);
+                    
+                    if (type === 1) { 
+                        const grad = ctx.createRadialGradient(toScreenX(x) - scale*0.1, toScreenY(y) - scale*0.1, 1, toScreenX(x), toScreenY(y), scale * 0.42);
+                        grad.addColorStop(0, '#64748b');
+                        grad.addColorStop(1, '#0f172a');
+                        ctx.fillStyle = grad;
+                    } else if (type === 2) { 
+                        const grad = ctx.createRadialGradient(toScreenX(x) - scale*0.1, toScreenY(y) - scale*0.1, 1, toScreenX(x), toScreenY(y), scale * 0.42);
+                        grad.addColorStop(0, '#ffffff');
+                        grad.addColorStop(1, '#cbd5e1');
+                        ctx.fillStyle = grad;
+                    }
+                    ctx.fill();
+
+                    ctx.strokeStyle = type === 1 ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+
+                ctx.beginPath();
+                ctx.arc(toScreenX(omokPlayerX), toScreenY(omokPlayerY), scale * 0.45, 0, Math.PI * 2);
+                ctx.strokeStyle = '#4f46e5';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(toScreenX(omokPlayerX) - scale*0.6, toScreenY(omokPlayerY));
+                ctx.lineTo(toScreenX(omokPlayerX) + scale*0.6, toScreenY(omokPlayerY));
+                ctx.moveTo(toScreenX(omokPlayerX), toScreenY(omokPlayerY) - scale*0.6);
+                ctx.lineTo(toScreenX(omokPlayerX), toScreenY(omokPlayerY) + scale*0.6);
+                ctx.strokeStyle = 'rgba(79, 70, 229, 0.7)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            // Draw User Placed/Hover Interactive Dots (Non-Omok modes)
+            if (currentTab !== 'omok') {
+                clickedPoints.forEach(pt => {
+                    ctx.beginPath();
+                    ctx.arc(toScreenX(pt.x), toScreenY(pt.y), 6, 0, Math.PI * 2);
+                    ctx.fillStyle = pt.color || '#10b981';
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = 'bold 10px monospace';
+                    ctx.fillText(`(${pt.x}, ${pt.y})`, toScreenX(pt.x), toScreenY(pt.y) - 14);
+                });
+            }
+
+            // Hover indicator (Only enabled if NOT in Omok mode)
+            if (currentTab !== 'omok' && hoverPoint && hoverPoint.x >= gridMin && hoverPoint.x <= gridMax && hoverPoint.y >= gridMin && hoverPoint.y <= gridMax) {
+                ctx.beginPath();
+                ctx.arc(toScreenX(hoverPoint.x), toScreenY(hoverPoint.y), 8, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.2)';
+                ctx.fill();
+                
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        // Handle Canvas Interactivity
+        canvas.addEventListener('mousemove', (e) => {
+            const mathPt = toMathCoords(e.clientX, e.clientY);
+            
+            if (mathPt.x >= gridMin && mathPt.x <= gridMax && mathPt.y >= gridMin && mathPt.y <= gridMax) {
+                if (currentTab === 'omok') {
+                    hoverPoint = null;
+                    liveCoordsText.innerText = `바둑판 조준 중`;
+                } else {
+                    hoverPoint = mathPt;
+                    liveCoordsText.innerText = `(${mathPt.x}, ${mathPt.y})`;
+                }
+            } else {
+                hoverPoint = null;
+                liveCoordsText.innerText = `바깥 구역`;
+            }
+            draw();
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            hoverPoint = null;
+            draw();
+        });
+
+        // Click actions
+        canvas.addEventListener('click', (e) => {
+            const mathPt = toMathCoords(e.clientX, e.clientY);
+
+            if (mathPt.x < gridMin || mathPt.x > gridMax || mathPt.y < gridMin || mathPt.y > gridMax) {
+                return;
+            }
+
+            if (currentTab === 'concept') {
+                clickedPoints = [{ x: mathPt.x, y: mathPt.y, color: '#10b981' }]; 
+                document.getElementById('inspect-pair').innerText = `(${mathPt.x}, ${mathPt.y})`;
+                document.getElementById('inspect-quadrant').innerText = getQuadrantText(mathPt.x, mathPt.y);
+                showToast(`(${mathPt.x}, ${mathPt.y})에 점을 찍었습니다!`, "bg-emerald-600");
+            } 
+            else if (currentTab === 'treasure') {
+                handleTreasureClick(mathPt);
+            }
+            else if (currentTab === 'constellation') {
+                handleConstellationClick(mathPt);
+            }
+            else if (currentTab === 'omok') {
+                showToast("⚠️ 바둑판 직접 터치가 금지되었습니다! 아래 X, Y 좌표 단추를 이용해 돌을 두세요.", "bg-rose-600");
+                return; 
+            }
+            
+            draw();
+        });
+
+        // Core Game/Mode Resets
+        function resetState(tabId) {
+            clickedPoints = [];
+            hoverPoint = null;
+
+            if (tabId === 'concept') {
+                document.getElementById('inspect-pair').innerText = '-';
+                document.getElementById('inspect-quadrant').innerText = '-';
+            } 
+            else if (tabId === 'treasure') {
+                generateNewTreasure();
+            } 
+            else if (tabId === 'constellation') {
+                startConstellation(activeConstellationKey);
+            }
+            else if (tabId === 'quiz') {
+                resetQuiz();
+            }
+            else if (tabId === 'omok') {
+                resetOmokGame();
+            }
+        }
+
+        function resetCanvas() {
+            resetState(currentTab);
+            draw();
+        }
+
+        // ==========================================
+        // MISSION 1: TREASURE HUNT SYSTEM
+        // ==========================================
+        function generateNewTreasure() {
+            treasureTarget.x = Math.floor(Math.random() * (gridMax - gridMin + 1)) + gridMin;
+            treasureTarget.y = Math.floor(Math.random() * (gridMax - gridMin + 1)) + gridMin;
+
+            document.getElementById('target-treasure-coord').innerText = `(${treasureTarget.x}, ${treasureTarget.y})`;
+            document.getElementById('treasure-feedback').innerText = "보물 감지 중... 새로운 좌표를 누르세요!";
+            document.getElementById('treasure-feedback').className = "font-bold text-amber-600";
+            
+            clickedPoints = [];
+            draw();
+        }
+
+        function handleTreasureClick(clickPt) {
+            if (treasureLives <= 0) {
+                showToast("생명이 다 떨어졌습니다! 탐색 버튼을 누르면 초기화됩니다.", "bg-rose-700");
+                return;
+            }
+
+            if (clickPt.x === treasureTarget.x && clickPt.y === treasureTarget.y) {
+                treasureScore += 20;
+                clickedPoints = [{ x: clickPt.x, y: clickPt.y, color: '#f59e0b' }]; 
+                document.getElementById('treasure-score').innerText = `${treasureScore} 점`;
+                document.getElementById('treasure-feedback').innerText = "🎉 대단합니다! 정확히 보물을 찾아냈어요.";
+                document.getElementById('treasure-feedback').className = "font-bold text-emerald-600";
+                
+                showToast("💎 보물을 발굴했습니다! (+20점)", "bg-amber-500 text-slate-900");
+                
+                setTimeout(() => {
+                    generateNewTreasure();
+                }, 1800);
+            } else {
+                treasureLives--;
+                updateTreasureHearts();
+                clickedPoints = [{ x: clickPt.x, y: clickPt.y, color: '#ef4444' }]; 
+                
+                let hint = "보물은 클릭한 곳 기준 ";
+                if (treasureTarget.y > clickPt.y) hint += "더 위에, ";
+                if (treasureTarget.y < clickPt.y) hint += "더 아래에, ";
+                if (treasureTarget.x > clickPt.x) hint += "오른쪽에 ";
+                if (treasureTarget.x < clickPt.x) hint += "왼쪽에 ";
+                hint += "있습니다.";
+                
+                document.getElementById('treasure-feedback').innerText = hint;
+                document.getElementById('treasure-feedback').className = "font-bold text-rose-500";
+                
+                showToast("❌ 삑! 보물이 여기에 없습니다.", "bg-rose-600");
+            }
+        }
+
+        function updateTreasureHearts() {
+            const heartsContainer = document.getElementById('treasure-lives');
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < treasureLives) {
+                    heartsContainer.innerHTML += '<i class="fa-solid fa-heart text-rose-500"></i>';
+                } else {
+                    heartsContainer.innerHTML += '<i class="fa-regular fa-heart text-slate-300"></i>';
+                }
+            }
+            if (treasureLives <= 0) {
+                document.getElementById('treasure-feedback').innerText = "게임 오버! '다른 좌표 탐색'을 눌러 새로 시작하세요.";
+                document.getElementById('treasure-feedback').className = "font-bold text-rose-600 animate-pulse";
+            }
+        }
+
+        // ==========================================
+        // MISSION 2: CONSTELLATION DRAWER SYSTEM
+        // ==========================================
+        function startConstellation(key) {
+            activeConstellationKey = key;
+            constellationProgress = 0;
+            clickedPoints = [];
+
+            const cInfo = constellations[key];
+            document.getElementById('star-constellation-name').innerText = cInfo.name;
+            document.getElementById('star-progress').innerText = `0 / ${cInfo.stars.length}개`;
+
+            const btnBig = document.getElementById('btn-const-big');
+            const btnCamp = document.getElementById('btn-const-cass');
+            if (key === 'bigDipper') {
+                btnBig.className = "py-2.5 bg-indigo-600 border border-indigo-400 text-white rounded-lg font-bold shadow-md transition-all";
+                btnCamp.className = "py-2.5 bg-indigo-50 border border-indigo-100 text-slate-500 rounded-lg font-bold hover:text-slate-800 transition-all";
+            } else {
+                btnCamp.className = "py-2.5 bg-indigo-600 border border-indigo-400 text-white rounded-lg font-bold shadow-md transition-all";
+                btnBig.className = "py-2.5 bg-indigo-50 border border-indigo-100 text-slate-500 rounded-lg font-bold hover:text-slate-800 transition-all";
+            }
+
+            renderConstellationSteps();
+            draw();
+        }
+
+        // Render Constellation steps helper
+        function renderConstellationSteps() {
+            const listEl = document.getElementById('constellation-list');
+            listEl.innerHTML = '';
+            const cInfo = constellations[activeConstellationKey];
+
+            cInfo.stars.forEach((star, index) => {
+                let statusClass = "text-slate-400 border-slate-100 bg-slate-50/50";
+                let icon = '<i class="fa-regular fa-circle text-slate-300"></i>';
+                
+                if (index < constellationProgress) {
+                    statusClass = "text-amber-600 border-amber-200 bg-amber-50 font-bold";
+                    icon = '<i class="fa-solid fa-circle-check text-amber-500"></i>';
+                } else if (index === constellationProgress) {
+                    statusClass = "text-indigo-600 border-indigo-500 bg-indigo-50/80 font-black animate-pulse border-l-4";
+                    icon = '<i class="fa-solid fa-circle-play text-indigo-500"></i>';
+                }
+
+                listEl.innerHTML += `
+                    <div class="flex items-center justify-between p-2 rounded-lg border ${statusClass} transition-all duration-300">
+                        <div class="flex items-center gap-2">
+                            ${icon}
+                            <span>${index + 1}. ${star.label}</span>
+                        </div>
+                        <span class="font-mono text-xs">(${star.x}, ${star.y})</span>
+                    </div>
+                `;
+            });
+        }
+
+        function handleConstellationClick(clickPt) {
+            const cInfo = constellations[activeConstellationKey];
+            const nextTarget = cInfo.stars[constellationProgress];
+
+            if (clickPt.x === nextTarget.x && clickPt.y === nextTarget.y) {
+                constellationProgress++;
+                showToast(`⭐ ${nextTarget.label} 별을 성공적으로 밝혔습니다!`, "bg-indigo-600");
+                
+                if (constellationProgress >= cInfo.stars.length) {
+                    showToast(`✨ 축하합니다! ${cInfo.name} 별자리가 완성되었습니다!`, "bg-amber-500 text-slate-900");
+                    clickedPoints = cInfo.stars.map(s => ({ x: s.x, y: s.y, color: '#f59e0b' }));
+                }
+
+                document.getElementById('star-progress').innerText = `${constellationProgress} / ${cInfo.stars.length}개`;
+                renderConstellationSteps();
+            } else {
+                showToast(`아닙니다! 이번에 활성화해야 하는 별은 (${nextTarget.x}, ${nextTarget.y}) 입니다.`, "bg-rose-600");
+            }
+        }
+
+        // ==========================================
+        // CONCEPT POP QUIZ SYSTEM
+        // ==========================================
+        function resetQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            quizAnswered = false;
+            displayQuiz();
+        }
+
+        function displayQuiz() {
+            quizAnswered = false;
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+            
+            const q = quizData[currentQuizIndex];
+            document.getElementById('quiz-index').innerText = `문제 ${currentQuizIndex + 1} / ${quizData.length}`;
+            document.getElementById('quiz-score').innerText = `점수: ${quizScore} / ${quizData.length * 25}`;
+            
+            let parsedQuestion = q.question.replace(/\$([^$]+)\$/g, '<code class="bg-slate-100 text-indigo-600 font-mono px-1.5 py-0.5 rounded border border-slate-200 font-bold">$1</code>');
+            document.getElementById('quiz-question').innerHTML = parsedQuestion;
+
+            const optionsBox = document.getElementById('quiz-options');
+            optionsBox.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                optionsBox.innerHTML += `
+                    <button onclick="submitQuizAnswer(${idx})" class="quiz-opt-btn w-full text-left p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 transition-all font-semibold text-sm flex items-center justify-between shadow-sm">
+                        <span>${idx + 1}. ${opt}</span>
+                        <i class="fa-regular fa-square text-slate-400"></i>
+                    </button>
+                `;
+            });
+        }
+
+        function submitQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizData[currentQuizIndex];
+            const optButtons = document.querySelectorAll('.quiz-opt-btn');
+
+            if (selectedIdx === q.correct) {
+                quizScore += 25;
+                optButtons[selectedIdx].className = "w-full text-left p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 text-emerald-800 font-black text-sm flex items-center justify-between shadow-md";
+                optButtons[selectedIdx].querySelector('i').className = "fa-solid fa-circle-check text-emerald-600";
+                showToast("정답입니다! 👏", "bg-emerald-600");
+            } else {
+                optButtons[selectedIdx].className = "w-full text-left p-3.5 rounded-xl bg-rose-50 border-2 border-rose-400 text-rose-800 font-black text-sm flex items-center justify-between shadow-md";
+                optButtons[selectedIdx].querySelector('i').className = "fa-solid fa-circle-xmark text-rose-500";
+
+                optButtons[q.correct].className = "w-full text-left p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-500 text-emerald-700 font-bold text-sm flex items-center justify-between";
+                showToast("아쉽네요! 해설을 참고해 보세요.", "bg-rose-600");
+            }
+
+            const explanationDiv = document.createElement('div');
+            explanationDiv.className = "p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-800 mt-2 leading-relaxed font-medium";
+            explanationDiv.innerHTML = `<i class="fa-solid fa-circle-info mr-1 text-indigo-600"></i> <strong>풀이:</strong> ${q.explanation}`;
+            document.getElementById('quiz-options').appendChild(explanationDiv);
+
+            document.getElementById('quiz-score').innerText = `점수: ${quizScore} / ${quizData.length * 25}`;
+            
+            const nextBtn = document.getElementById('btn-next-quiz');
+            nextBtn.classList.remove('hidden');
+            nextBtn.classList.add('flex');
+            
+            if (currentQuizIndex === quizData.length - 1) {
+                nextBtn.querySelector('span').innerText = "결과 분석 보기";
+            } else {
+                nextBtn.querySelector('span').innerText = "다음 문제";
+            }
+        }
+
+        function nextQuiz() {
+            if (currentQuizIndex < quizData.length - 1) {
+                currentQuizIndex++;
+                displayQuiz();
+            } else {
+                const scorePercentage = (quizScore / (quizData.length * 25)) * 100;
+                let evaluation = "조금만 더 복습해 볼까요? 다시 한번 개념을 읽어보세요!";
+                if (scorePercentage >= 80) evaluation = "🏆 대단합니다! 좌표평면 마스터이시군요!";
+                else if (scorePercentage >= 50) evaluation = "좋은 실력입니다! 오답을 복습하면 100점도 문제없어요.";
+
+                const panel = document.getElementById('panel-quiz');
+                panel.innerHTML = `
+                    <div class="bg-white border border-slate-200 p-6 rounded-2xl text-center flex flex-col items-center gap-4 shadow-md">
+                        <i class="fa-solid fa-trophy text-5xl text-amber-500 animate-bounce"></i>
+                        <h3 class="text-2xl font-black text-slate-800">모든 퀴즈가 끝났습니다!</h3>
+                        <div class="bg-indigo-50 px-6 py-4 rounded-xl border border-indigo-100 font-mono my-2">
+                            <span class="block text-xs text-slate-500 uppercase">최종 성적</span>
+                            <span class="text-4xl font-black text-indigo-600">${quizScore} / ${quizData.length * 25} 점</span>
+                        </div>
+                        <p class="text-sm text-slate-600">${evaluation}</p>
+                        <button onclick="location.reload()" class="w-full mt-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-all text-sm shadow-md shadow-indigo-600/10">
+                            처음부터 다시 수업하기
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // MISSION 3: AI OMOK GAME SYSTEM (MULTI DIFFICULTY)
+        // ==========================================
+        function setOmokDifficulty(level) {
+            omokDifficulty = level;
+            
+            const btnEasy = document.getElementById('btn-difficulty-easy');
+            const btnHard = document.getElementById('btn-difficulty-hard');
+            
+            if (level === 'easy') {
+                btnEasy.className = "px-3.5 py-1 rounded-md font-bold transition-all bg-white text-indigo-600 shadow-sm";
+                btnHard.className = "px-3.5 py-1 rounded-md font-bold transition-all text-slate-600 hover:text-slate-900";
+                showToast("초급 인공지능이 설정되었습니다. (상대적으로 쉽습니다!)", "bg-emerald-600");
+            } else {
+                btnEasy.className = "px-3.5 py-1 rounded-md font-bold transition-all text-slate-600 hover:text-slate-900";
+                btnHard.className = "px-3.5 py-1 rounded-md font-bold transition-all bg-white text-indigo-600 shadow-sm";
+                showToast("고급 인공지능이 설정되었습니다. (수비와 공격이 매섭습니다!)", "bg-indigo-600");
+            }
+
+            resetOmokGame();
+        }
+
+        function resetOmokGame() {
+            omokBoard = {};
+            omokPlayerX = 0;
+            omokPlayerY = 0;
+            omokWinner = null;
+            omokTurn = 'player';
+            omokHistory = [];
+
+            const labelDiff = omokDifficulty === 'easy' ? '초급' : '고급';
+            document.getElementById('omok-result').innerText = `${labelDiff}전 대국 시작!`;
+            document.getElementById('omok-result').className = "text-xs font-bold text-indigo-600";
+            document.getElementById('omok-log-list').innerHTML = `<div class="text-slate-400 text-center py-2">대국이 시작되었습니다. [${labelDiff}] 난이도 흑돌(학생)의 차례입니다!</div>`;
+            
+            document.getElementById('btn-place-omok').disabled = false;
+            document.getElementById('btn-place-omok').classList.remove('opacity-50', 'cursor-not-allowed');
+
+            updateOmokTurnIndicator();
+            initOmokSelectorButtons();
+            aimOmokCoordinate(0, 0);
+            draw();
+        }
+
+        function initOmokSelectorButtons() {
+            const xContainer = document.getElementById('omok-x-selector');
+            const yContainer = document.getElementById('omok-y-selector');
+            
+            xContainer.innerHTML = '';
+            yContainer.innerHTML = '';
+
+            for (let i = -7; i <= 7; i++) {
+                xContainer.innerHTML += `
+                    <button id="omok-btn-x-${i}" onclick="aimOmokCoordinate(${i}, null)" class="w-8 h-8 rounded-lg text-xs font-mono font-bold transition-all duration-150 border bg-white hover:bg-slate-50 border-slate-200 text-slate-600">
+                        ${i > 0 ? '+' + i : i}
+                    </button>
+                `;
+
+                yContainer.innerHTML += `
+                    <button id="omok-btn-y-${i}" onclick="aimOmokCoordinate(null, ${i})" class="w-8 h-8 rounded-lg text-xs font-mono font-bold transition-all duration-150 border bg-white hover:bg-slate-50 border-slate-200 text-slate-600">
+                        ${i > 0 ? '+' + i : i}
+                    </button>
+                `;
+            }
+        }
+
+        function aimOmokCoordinate(x, y) {
+            if (omokWinner) return;
+
+            if (x !== null) omokPlayerX = x;
+            if (y !== null) omokPlayerY = y;
+
+            for (let i = -7; i <= 7; i++) {
+                const bx = document.getElementById(`omok-btn-x-${i}`);
+                if (bx) {
+                    if (i === omokPlayerX) {
+                        bx.className = "w-8 h-8 rounded-lg text-xs font-mono font-black border bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-500/10";
+                    } else {
+                        bx.className = "w-8 h-8 rounded-lg text-xs font-mono font-bold border bg-white hover:bg-slate-50 border-slate-200 text-slate-600";
+                    }
+                }
+
+                const by = document.getElementById(`omok-btn-y-${i}`);
+                if (by) {
+                    if (i === omokPlayerY) {
+                        by.className = "w-8 h-8 rounded-lg text-xs font-mono font-black border bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-500/10";
+                    } else {
+                        by.className = "w-8 h-8 rounded-lg text-xs font-mono font-bold border bg-white hover:bg-slate-50 border-slate-200 text-slate-600";
+                    }
+                }
+            }
+
+            const xFormatted = omokPlayerX > 0 ? `+${omokPlayerX}` : omokPlayerX;
+            const yFormatted = omokPlayerY > 0 ? `+${omokPlayerY}` : omokPlayerY;
+
+            document.getElementById('omok-selected-coord-display').innerText = `(${xFormatted}, ${yFormatted})`;
+            document.getElementById('omok-place-btn-text').innerText = `(${xFormatted}, ${yFormatted}) 좌표에 흑돌 놓기`;
+            
+            draw();
+        }
+
+        function updateOmokTurnIndicator() {
+            const indicator = document.getElementById('omok-turn-indicator');
+            if (omokWinner) {
+                indicator.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-yellow-500"></span> 대국 종료!`;
+                return;
+            }
+
+            if (omokTurn === 'player') {
+                indicator.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span> 학생 (흑돌) 차례`;
+            } else {
+                indicator.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400 animate-pulse"></span> AI (백돌) 수 생각 중...`;
+            }
+        }
+
+        function placeOmokStone() {
+            if (omokWinner) return;
+            if (omokTurn !== 'player') return;
+
+            const coordKey = `${omokPlayerX},${omokPlayerY}`;
+
+            if (omokBoard[coordKey]) {
+                showToast("이미 다른 바둑돌이 놓여져 있는 좌표입니다!", "bg-rose-600");
+                return;
+            }
+
+            omokBoard[coordKey] = 1;
+            logOmokMove('player', omokPlayerX, omokPlayerY);
+            
+            draw();
+
+            if (checkOmokWin(omokPlayerX, omokPlayerY, 1)) {
+                endOmokGame('player');
+                return;
+            }
+
+            if (isOmokBoardFull()) {
+                endOmokGame('draw');
+                return;
+            }
+
+            omokTurn = 'ai';
+            updateOmokTurnIndicator();
+            document.getElementById('btn-place-omok').disabled = true;
+            document.getElementById('btn-place-omok').classList.add('opacity-50', 'cursor-not-allowed');
+
+            setTimeout(() => {
+                makeAIMove();
+            }, 1000);
+        }
+
+        function logOmokMove(playerType, x, y) {
+            const logsBox = document.getElementById('omok-log-list');
+            if (omokHistory.length === 0) {
+                logsBox.innerHTML = '';
+            }
+
+            const label = playerType === 'player' ? '⚫ 학생(흑)' : '⚪ AI(백)';
+            const xFormatted = x > 0 ? `+${x}` : x;
+            const yFormatted = y > 0 ? `+${y}` : y;
+            const text = `${label}: (${xFormatted}, ${yFormatted})`;
+            
+            omokHistory.unshift(text); 
+
+            logsBox.innerHTML = omokHistory.map(log => `
+                <div class="flex items-center gap-2 border-b border-slate-100 py-1 font-semibold text-[11px]">
+                    <span class="text-indigo-500">#${omokHistory.length - omokHistory.indexOf(log)}</span>
+                    <span class="${playerType === 'player' ? 'text-indigo-600' : 'text-slate-600'}">${log}</span>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // MULTI DIFFICULTY AI ENGINE FOR OMOK
+        // ==========================================
+        function makeAIMove() {
+            if (omokWinner) return;
+
+            if (omokDifficulty === 'easy') {
+                // [초급 난이도 알고리즘]
+                
+                // 1순위: 백(AI, 2)이 돌을 놓아 즉시 5목을 완성하고 승리하는 수가 있다면 즉시 선택 (승부욕은 조금 있음)
+                let winMove = findImmediateWinningMove(2);
+                if (winMove) {
+                    executeAIMove(winMove.x, winMove.y);
+                    return;
+                }
+
+                // 2순위: 40%의 낮은 확률로만 흑(학생, 1)의 즉시 5목 승리를 차단 (실수를 많이 유도함)
+                if (Math.random() < 0.40) {
+                    let blockMove = findImmediateWinningMove(1);
+                    if (blockMove) {
+                        executeAIMove(blockMove.x, blockMove.y);
+                        return;
+                    }
+                }
+
+                // 3순위: 단순 가중치 평가 수 (무작위 편차가 심함)
+                let easyMove = evaluateEasyHeuristicMove();
+                if (easyMove) {
+                    executeAIMove(easyMove.x, easyMove.y);
+                } else {
+                    executeFallbackMove();
+                }
+            } else {
+                // [고급 난이도 알고리즘]
+                
+                // 1순위: 백(AI, 2)이 돌을 놓아 즉시 5목을 완성하고 승리하는 수가 있다면 선택
+                let winMove = findImmediateWinningMove(2);
+                if (winMove) {
+                    executeAIMove(winMove.x, winMove.y);
+                    return;
+                }
+
+                // 2순위: 흑(학생, 1)이 다음 차례에 놓아 즉시 승리하는 것을 차단 (수비)
+                let blockMove = findImmediateWinningMove(1);
+                if (blockMove) {
+                    executeAIMove(blockMove.x, blockMove.y);
+                    return;
+                }
+
+                // 3순위: 흑(학생, 1)의 위협적인 열린 4(4목 형성 상태) 또는 쌍삼(3-3) 공격 형태 수비
+                let threatBlock = findThreatPatternMove();
+                if (threatBlock) {
+                    executeAIMove(threatBlock.x, threatBlock.y);
+                    return;
+                }
+
+                // 4순위: 판 위의 모든 빈 자리에 대해 가중치(공격/수비 점수)를 평가해 최적의 포인트 선정
+                let bestMove = evaluateBestHeuristicMove();
+                if (bestMove) {
+                    executeAIMove(bestMove.x, bestMove.y);
+                } else {
+                    executeFallbackMove();
+                }
+            }
+        }
+
+        // 즉시 5목을 완성하는 좌표 탐색 함수 (1=학생, 2=AI)
+        function findImmediateWinningMove(stoneType) {
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        omokBoard[`${x},${y}`] = stoneType;
+                        const isWin = checkOmokWin(x, y, stoneType);
+                        delete omokBoard[`${x},${y}`]; 
+                        if (isWin) {
+                            return { x, y };
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // 흑의 결정적인 형태(공격로가 두 군데 이상 열린 3 혹은 열린 4)를 특별 차단하는 탐색 기능 (고급용)
+        function findThreatPatternMove() {
+            let maxThreatScore = -1;
+            let targetPoint = null;
+
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        let playerAdvantage = evaluatePositionScore(x, y, 1);
+                        if (playerAdvantage > 8000 && playerAdvantage > maxThreatScore) {
+                            maxThreatScore = playerAdvantage;
+                            targetPoint = { x, y };
+                        }
+                    }
+                }
+            }
+            return targetPoint;
+        }
+
+        // 초급용 간단한 주위 점수 평가 방식 (가중치 연산 무력화 및 주변 밀집도 위주 평가)
+        function evaluateEasyHeuristicMove() {
+            let bestScore = -1;
+            let bestPt = null;
+
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        let score = 0;
+                        
+                        // 단순히 주위 이웃 돌 개수를 가볍게 분석
+                        for (let dx = -1; dx <= 1; dx++) {
+                            for (let dy = -1; dy <= 1; dy++) {
+                                if (dx === 0 && dy === 0) continue;
+                                const neighbor = omokBoard[`${x+dx},${y+dy}`];
+                                if (neighbor) {
+                                    score += neighbor === 2 ? 3 : 1; // 자기돌 근처에 두기 선호
+                                }
+                            }
+                        }
+
+                        // 무작위성을 대폭 보태어 인공지능이 실수하도록 함
+                        score += Math.random() * 8.0;
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestPt = { x, y };
+                        }
+                    }
+                }
+            }
+            return bestPt;
+        }
+
+        // 각 위치의 가중치를 종합하여 AI가 두기에 가장 높은 가치를 가지는 자리를 찾는 Heuristic 알고리즘 (고급용)
+        function evaluateBestHeuristicMove() {
+            let bestScore = -1;
+            let bestPt = null;
+
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        let attackScore = evaluatePositionScore(x, y, 2);
+                        let defenseScore = evaluatePositionScore(x, y, 1);
+
+                        let totalScore = (attackScore * 1.2) + defenseScore;
+
+                        // 중심부에 가까울수록 센터 보너스 가산 (가장 핵심적인 전술 영역 확보)
+                        let centerDist = Math.sqrt(x*x + y*y);
+                        totalScore += (10 - centerDist) * 1.5;
+
+                        if (totalScore > bestScore) {
+                            bestScore = totalScore;
+                            bestPt = { x, y };
+                        }
+                    }
+                }
+            }
+            return bestPt;
+        }
+
+        // 특정 좌표(x, y)에 돌(stoneType)을 놓았을 때 8방향 연속성을 채점하는 핵심 가중치 엔진
+        function evaluatePositionScore(x, y, stoneType) {
+            let score = 0;
+            const directions = [
+                { dx: 1, dy: 0 },   // 가로
+                { dx: 0, dy: 1 },   // 세로
+                { dx: 1, dy: 1 },   // 우하향 대각선
+                { dx: 1, dy: -1 }   // 우상향 대각선
+            ];
+
+            for (let dir of directions) {
+                let count = 1;     // 가상으로 놓을 돌 포함
+                let openEnds = 0;  // 양방향 중 얼마나 비어 있는지 여부
+
+                // 양의 방향 전진 탐색
+                let tx = x + dir.dx;
+                let ty = y + dir.dy;
+                while (tx >= -7 && tx <= 7 && ty >= -7 && ty <= 7) {
+                    if (omokBoard[`${tx},${ty}`] === stoneType) {
+                        count++;
+                    } else if (!omokBoard[`${tx},${ty}`]) {
+                        openEnds++;
+                        break; 
+                    } else {
+                        break; 
+                    }
+                    tx += dir.dx;
+                    ty += dir.dy;
+                }
+
+                // 음의 방향 전진 탐색
+                tx = x - dir.dx;
+                ty = y - dir.dy;
+                while (tx >= -7 && tx <= 7 && ty >= -7 && ty <= 7) {
+                    if (omokBoard[`${tx},${ty}`] === stoneType) {
+                        count++;
+                    } else if (!omokBoard[`${tx},${ty}`]) {
+                        openEnds++;
+                        break;
+                    } else {
+                        break;
+                    }
+                    tx -= dir.dx;
+                    ty -= dir.dy;
+                }
+
+                // 연속된 연결 성질에 근거한 가중치 정밀 채점표
+                if (count >= 5) {
+                    score += 100000; // 5목 즉시 완성형
+                } else if (count === 4) {
+                    if (openEnds === 2) {
+                        score += 30000; // 양쪽이 완벽하게 뚫린 활성 4
+                    } else if (openEnds === 1) {
+                        score += 8000;  // 한쪽만 막힌 외길 4
+                    }
+                } else if (count === 3) {
+                    if (openEnds === 2) {
+                        score += 5000;  // 활성 3 (가장 강력한 수비/공격로)
+                    } else if (openEnds === 1) {
+                        score += 1000;  // 반막힌 3
+                    }
+                } else if (count === 2) {
+                    if (openEnds === 2) {
+                        score += 400;   // 활성 2
+                    } else if (openEnds === 1) {
+                        score += 100;
+                    }
+                } else if (count === 1) {
+                    if (openEnds === 2) {
+                        score += 15;
+                    }
+                }
+            }
+
+            return score;
+        }
+
+        function executeFallbackMove() {
+            const fallbackPoints = [
+                {x: 0, y: 0}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}, {x: 0, y: -1},
+                {x: 1, y: 1}, {x: -1, y: -1}, {x: 2, y: 0}, {x: 0, y: 2}
+            ];
+            for (let pt of fallbackPoints) {
+                if (!omokBoard[`${pt.x},${pt.y}`]) {
+                    executeAIMove(pt.x, pt.y);
+                    return;
+                }
+            }
+
+            // 최종 수단 순차 탐색
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        executeAIMove(x, y);
+                        return;
+                    }
+                }
+            }
+        }
+
+        function executeAIMove(x, y) {
+            const coordKey = `${x},${y}`;
+            omokBoard[coordKey] = 2;
+            logOmokMove('ai', x, y);
+            draw();
+
+            if (checkOmokWin(x, y, 2)) {
+                endOmokGame('ai');
+                return;
+            }
+
+            if (isOmokBoardFull()) {
+                endOmokGame('draw');
+                return;
+            }
+
+            omokTurn = 'player';
+            updateOmokTurnIndicator();
+            document.getElementById('btn-place-omok').disabled = false;
+            document.getElementById('btn-place-omok').classList.remove('opacity-50', 'cursor-not-allowed');
+            showToast(`AI가 (${x > 0 ? '+' + x : x}, ${y > 0 ? '+' + y : y})에 백돌을 놓았습니다.`, "bg-slate-800");
+        }
+
+        function checkOmokWin(x, y, stoneType) {
+            const directions = [
+                { dx: 1, dy: 0 },  
+                { dx: 0, dy: 1 },  
+                { dx: 1, dy: 1 },  
+                { dx: 1, dy: -1 }  
+            ];
+
+            for (let dir of directions) {
+                let count = 1;
+
+                let tx = x + dir.dx;
+                let ty = y + dir.dy;
+                while (tx >= -7 && tx <= 7 && ty >= -7 && ty <= 7 && omokBoard[`${tx},${ty}`] === stoneType) {
+                    count++;
+                    tx += dir.dx;
+                    ty += dir.dy;
+                }
+
+                tx = x - dir.dx;
+                ty = y - dir.dy;
+                while (tx >= -7 && tx <= 7 && ty >= -7 && ty <= 7 && omokBoard[`${tx},${ty}`] === stoneType) {
+                    count++;
+                    tx -= dir.dx;
+                    ty -= dir.dy;
+                }
+
+                if (count >= 5) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Check full board
+        function isOmokBoardFull() {
+            for (let x = -7; x <= 7; x++) {
+                for (let y = -7; y <= 7; y++) {
+                    if (!omokBoard[`${x},${y}`]) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function endOmokGame(winner) {
+            omokWinner = winner;
+            updateOmokTurnIndicator();
+            
+            const btnPlace = document.getElementById('btn-place-omok');
+            btnPlace.disabled = true;
+            btnPlace.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const resultText = document.getElementById('omok-result');
+
+            if (winner === 'player') {
+                resultText.innerText = "학생 승리! 🎉";
+                resultText.className = "text-sm font-black text-emerald-600 animate-bounce";
+                showToast("🏆 우주 오목 대국에서 승리했습니다! 정말 축하합니다!", "bg-emerald-600");
+            } else if (winner === 'ai') {
+                resultText.innerText = "AI 승리 🤖";
+                resultText.className = "text-sm font-black text-rose-500";
+                showToast("🤖 AI가 승리했습니다! 다시 도전해 기하학적 능력을 뽐내보세요.", "bg-rose-700");
+            } else {
+                resultText.innerText = "무승부 🤝";
+                resultText.className = "text-sm font-black text-amber-500";
+                showToast("🤝 모든 좌표가 가득 찼습니다! 치열한 무승부입니다.", "bg-amber-600");
+            }
+        }
+
+        // Setup sparkly background dots
+        function initStarsBackground() {
+            const starsContainer = document.getElementById('stars-bg');
+            const density = 60;
+            for (let i = 0; i < density; i++) {
+                const star = document.createElement('div');
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const size = Math.random() * 3 + 2;
+                const op = Math.random() * 0.4 + 0.1;
+                
+                star.style.position = 'absolute';
+                star.style.left = `${x}%`;
+                star.style.top = `${y}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.backgroundColor = '#6366f1';
+                star.style.borderRadius = '50%';
+                star.style.opacity = op;
+                
+                if (Math.random() > 0.8) {
+                    star.classList.add('animate-pulse');
+                }
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        window.onload = function() {
+            initStarsBackground();
+            setupCanvas();
+            switchTab('concept'); 
+        };
+    </script>
+</body>
+</html>
